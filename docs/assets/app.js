@@ -18,7 +18,7 @@ async function send(path,data,auth=true){
  if(!r.ok){
  if(r.status===401&&auth){saveSession(null);me=null;nav()}
  const reason=o?.error_code;
- if(reason==='email_not_confirmed')throw Error('Confirm your email first. Check spam or use Resend confirmation email.');
+ if(reason==='email_not_confirmed')throw Error('Confirm your email first. Check your inbox and spam folder.');
  if(reason==='invalid_credentials')throw Error('Incorrect email or password. Check both and try again.');
  if(r.status===429)throw Error('Too many attempts. Wait a few minutes before trying again.');
  throw Error(o?.code==='23505'?'This entry already exists.':/^2[A-Z0-9]{4}$/.test(String(o?.code??''))?'Check the submitted values.':o?.msg||o?.error_description||o?.message||'Request failed')}
@@ -114,7 +114,7 @@ function auth(kind){
  const login=kind==='login';
  main.innerHTML='<div class="narrow">'+box(login?'Welcome back':'Create an account',form(login?'login':'signup',
  (login?'':select('role','I am',[['student','Student'],['owner','Library owner']],kind==='owner'?'owner':'student')+contact())+
- field('email','Email','email')+field('password','Password','password','','required minlength="8"')+(login?'':field('repeat','Confirm password','password'))+btn('Show passwords','show')+(login?btn('Resend confirmation email','resend'):''),login?'Log in':'Sign up')+link(login?'Create an account':'Already registered? Log in',login?'register':'login'))+'</div>'
+ field('email','Email','email')+field('password','Password','password','','required minlength="8"')+(login?'':field('repeat','Confirm password','password'))+btn('Show passwords','show'),login?'Log in':'Sign up')+link(login?'Create an account':'Already registered? Log in',login?'register':'login'))+'</div>'
 }
 function onboarding(l={}){
  const f=(n,s)=>field(n,s,'text',l[n]),time=(n,s,v)=>field(n,s,'time',(l[n]||v).slice(0,5));
@@ -252,13 +252,6 @@ document.addEventListener('click',async e=>{
  case 'menu':return $('nav').classList.toggle('open');
  case 'sidebar':return $('aside section').classList.toggle('open');
  case 'close':return modal.close();
- case 'resend':{
- const input=el.form.elements.email;
- if(!input.reportValidity())return;
- await send('/auth/v1/resend',{type:'signup',email:input.value.trim()},false);
- toast('If confirmation is pending, check your inbox and spam folder. Then return here to log in.');
- return;
- }
  case 'show':el.form.querySelectorAll('[name=password],[name=repeat]').forEach(i=>i.type=i.type==='password'?'text':'password');el.textContent=el.textContent==='Show passwords'?'Hide passwords':'Show passwords';return;
  case 'logout':try{await send('/auth/v1/logout',{})}finally{saveSession(null);me=null;desk={};sessionStorage.removeItem('branch');go('home')}return;
  case 'compare':
